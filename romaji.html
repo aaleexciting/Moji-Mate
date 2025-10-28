@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Romaji Tool · MojiMate Suite</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            // --- UPDATED: Emerald Color Palette ---
+            primary: {
+              50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981',
+              600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b'
+            },
+            // --- END UPDATE ---
+          },
+          boxShadow: {
+            glow: '0 0 0 1px rgba(255,255,255,0.15) inset, 0 10px 30px rgba(2,6,23,0.35)'
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+  <!-- 
+    Libraries are moved to the end of <body>
+    with 'defer' for reliable loading.
+  -->
+
+  <style>
+    :root { color-scheme: dark; }
+    html, body { height: 100%; }
+
+    /* Subtle noise texture */
+    .noise { position: absolute; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: overlay; background-image: url('data:image/svg+xml;utf8,\
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">\
+        <filter id="n">\
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="2" stitchTiles="stitch"/>\
+        </filter>\
+        <rect width="100%" height="100%" filter="url(%23n)" opacity="0.35"/>\
+      </svg>'); }
+
+    /* Scrollbar */
+    .nice-scrollbar::-webkit-scrollbar { width: 10px; height: 10px }
+    .nice-scrollbar::-webkit-scrollbar-track { background: transparent }
+    .nice-scrollbar::-webkit-scrollbar-thumb { background: rgba(148,163,184,.35); border-radius: 999px }
+    .nice-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.55) }
+
+    /* Tooltip CSS */
+    .tooltip { position: relative; }
+    .tooltip-panel {
+      position: absolute;
+      left: 50%;
+      bottom: 100%; /* Position above the button */
+      margin-bottom: 8px; /* 8px gap */
+      transform: translate(-50%, 4px) scale(0.95); /* Start 4px down from final pos */
+      opacity: 0;
+      transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+      pointer-events: none;
+      z-index: 10;
+      @apply whitespace-nowrap rounded-lg border border-white/15 bg-slate-900 px-3 py-1.5 text-xs text-white/90;
+    }
+    .tooltip:hover .tooltip-panel {
+      opacity:1;
+      transform: translate(-50%, 0) scale(1); /* Final pos */
+    }
+
+    /* Heteronym underline (Kept for consistency, though Kuroshiro applies it less) */
+    /* --- UPDATED: Hardcoded color --- */
+    .heteronym { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: #10b981; cursor: help; }
+  
+    /* Custom toggle switch style */
+    .toggle-checkbox:checked + .toggle-bg {
+      /* --- UPDATED: Hardcoded color --- */
+      background-color: #10b981;
+      opacity: 0.5;
+    }
+    
+    .toggle-checkbox:checked ~ span.absolute {
+      transform: translateX(1.0rem); /* 16px */
+    }
+
+    .toggle-checkbox:disabled + .toggle-bg {
+      opacity: 0.3;
+    }
+    .toggle-checkbox:disabled ~ span.absolute {
+      background-color: #ffffff50;
+    }
+
+    /* --- Ruby Annotation Styles (Furigana) --- */
+    ruby {
+      display: inline-flex;
+      flex-direction: column; /* Romaji on top, Kanji on bottom */
+      align-items: center;
+      margin: 0 0.1em; /* Small gap between characters */
+      line-height: 1.2; /* Tighter line height for the ruby block */
+      -webkit-ruby-position: over;
+      -ms-ruby-position: over;
+      ruby-position: over;
+    }
+    rt { /* Ruby Text - Romaji */
+      font-size: 0.65em;
+      opacity: 0.8;
+      line-height: 1;
+      text-underline-offset: 3px; /* Match existing heteronym style */
+    }
+    /* --- DELETED: Pitch Accent Styles --- */
+    rb { /* Ruby Base - Kanji/Kana */
+      font-size: 1em; /* This will inherit from the parent #output */
+      line-height: 1;
+    }
+    /* --- End Ruby Styles --- */
+
+  </style>
+</head>
+<body class="min-h-screen font-inter bg-slate-950 text-slate-100 antialiased">
+  <!-- Background -->
+  <div class="fixed inset-0 -z-10 overflow-hidden">
+    <!-- Gradient blobs -->
+    <!-- --- UPDATED: Gradient Blob Colors --- -->
+    <div class="absolute -top-40 -left-32 h-[36rem] w-[36rem] rounded-full bg-primary-600 blur-3xl opacity-30"></div>
+    <div class="absolute top-1/3 -right-40 h-[32rem] w-[32rem] rounded-full bg-teal-500 blur-3xl opacity-25"></div>
+    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 h-64 w-[42rem] rounded-full bg-lime-500/50 blur-3xl opacity-20"></div>
+    <!-- --- END UPDATE --- -->
+    
+    <!-- Subtle grid -->
+    <svg class="absolute inset-0 w-full h-full opacity-[0.06]" viewBox="0 0 400 400">
+      <defs>
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M 20 0 L 0 0 0 20" fill="none" stroke="white" stroke-width="0.5" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#grid)"/>
+    </svg>
+    <div class="noise"></div>
+  </div>
+
+  <!-- Updated Navbar -->
+  <header class="sticky top-0 z-20 backdrop-blur-xl bg-white/5 border-b border-white/10">
+    <div class="mx-auto max-w-screen-2xl px-3 sm:px-4 lg:px-8">
+      <div class="flex h-16 items-center justify-between lg:gap-8">
+        <!-- Branding -->
+        <a href="#" class="flex items-center gap-3">
+          <div class="grid place-items-center h-9 w-9 rounded-xl bg-white/10 border border-white/20 shadow-glow">
+            <!-- Translate Icon Logo -->
+            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="h-5 w-5 text-white/90" viewBox="0 0 16 16">
+              <path d="M4.545 6.714 4.11 8H3l1.862-5h1.284L8 8H6.833l-.435-1.286zm1.634-.736L5.5 3.956h-.049l-.679 2.022z"/>
+              <path d="M0 2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zm7.138 9.995q.289.451.63.846c-.748.575-1.673 1.001-2.768 1.292.178.217.451.635.555.867 1.125-.359 2.08-.844 2.886-1.494.777.665 1.739 1.165 2.93 1.472.133-.254.414-.673.629-.89-1.125-.253-2.057-.694-2.82-1.284.681-.747 1.222-1.651 1.621-2.757H14V8h-3v1.047h.765c-.318.844-.74 1.546-1.272 2.13a6 6 0 0 1-.415-.492 2 2 0 0 1-.94.31"/>
+            </svg>
+            <!-- END: Translate Icon Logo -->
+          </div>
+          <div>
+            <p class="text-xs uppercase tracking-wider text-white/60">MojiMate</p>
+            <h1 class="text-lg font-semibold">Romaji Tool</h1>
+          </div>
+        </a>
+
+        <!-- Mobile Menu Button -->
+        <div class="lg:hidden">
+          <button id="mobileMenuBtn" class="grid place-items-center h-9 w-9 rounded-xl border border-white/15 bg-white/5 text-white/70 hover:bg-white/10 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Navigation Container -->
+        <div id="navMenu" class="hidden lg:flex lg:items-center lg:gap-2 absolute lg:static top-16 left-3 right-3 z-30 lg:left-auto lg:right-auto rounded-2xl lg:rounded-none bg-slate-900/90 lg:bg-transparent backdrop-blur-lg lg:backdrop-blur-none border border-white/10 lg:border-none p-2 lg:p-0 shadow-glow lg:shadow-none">
+          <!-- Inactive Link -->
+          <a href="index.html" class="block w-full text-left lg:text-center lg:w-auto rounded-xl border border-transparent hover:border-white/15 hover:bg-white/5 px-4 py-3 lg:px-3 lg:py-2 text-sm transition mb-1 lg:mb-0">
+            Pinyin (中文)
+          </a>
+          <!-- Active Link -->
+          <a href="#" class="block w-full text-left lg:text-center lg:w-auto rounded-xl border border-primary/30 bg-primary-500/20 px-4 py-3 lg:px-3 lg:py-2 text-sm font-medium transition mb-1 lg:mb-0 hover:bg-primary-500/30">
+            Romaji (日本語)
+          </a>
+          <!-- Inactive Link -->
+          <a href="romaja.html" class="block w-full text-left lg:text-center lg:w-auto rounded-xl border border-transparent hover:border-white/15 hover:bg-white/5 px-4 py-3 lg:px-3 lg:py-2 text-sm transition">
+            Romaja (한국어)
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <!-- End Updated Navbar -->
+
+  <!-- Main -->
+  <main class="mx-auto max-w-screen-2xl px-3 sm:px-4 lg:px-8 py-8 md:py-10">
+    <!-- Hero / Intro -->
+    <section class="mb-6">
+      <div class="relative overflow-hidden rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl p-4 sm:p-6 md:p-8 shadow-glow">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="max-w-2xl">
+            <!-- Hero Text -->
+            <h2 class="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">Type Japanese. <span class="text-primary-300">Get accurate Romaji instantly.</span></h2>
+            <p class="mt-2 text-white/70">Powerful, fast, and accurate Kanji/Kana to Romaji conversion.</p>
+            <div class="mt-4 flex flex-wrap gap-2 text-xs text-white/70">
+              <!-- Feature tags -->
+              <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1">Romanization Styles</span>
+              <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1">Word Segmentation</span>
+              <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1">Contextual Readings</span>
+              <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1">Furigana Annotations</span>
+            </div>
+          </div>
+        </div>
+        <div class="pointer-events-none absolute -right-10 -bottom-10 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div>
+      </div>
+    </section>
+
+    <!-- Editors -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- INPUT -->
+      <div class="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl p-3 sm:p-4 md:p-5 shadow-glow flex flex-col">
+        <!-- Input Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></div>
+            <h4 class="font-semibold">Japanese Input</h4>
+            <span id="charCount" class="text-xs text-white/60">0 chars</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="pasteBtn" class="tooltip rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/15 transition">
+              Paste
+              <span class="tooltip-panel">Paste from Clipboard</span>
+            </button>
+            <button id="sampleBtn" class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/15 transition">Load Sample</button>
+            <button id="clearBtn" class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/15 transition">Clear</button>
+          </div>
+        </div>
+
+        <!-- Input Control Bar -->
+        <div class="mb-3 pb-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <!-- Left side: Toggles -->
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <label class="relative flex items-center gap-2 cursor-pointer">
+              <input id="annotation-checkbox" type="checkbox" class="toggle-checkbox sr-only peer">
+              <div class="toggle-bg h-5 w-9 rounded-full bg-white/10 border border-white/15 transition-colors"></div>
+              <span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white/70 transition-transform"></span>
+              <span class="text-sm ml-1">Annotate (Furigana)</span>
+            </label>
+            <label class="relative flex items-center gap-2 cursor-pointer transition-opacity">
+              <!-- MODIFIED: Added 'checked' attribute -->
+              <input id="segment-checkbox" type="checkbox" class="toggle-checkbox sr-only peer" checked>
+              <div class="toggle-bg h-5 w-9 rounded-full bg-white/10 border border-white/15 transition-colors"></div>
+              <span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white/70 transition-transform"></span>
+              <span class="text-sm ml-1">Group (Space)</span>
+            </label>
+            <!-- DELETED: Pitch Accent Checkbox -->
+          </div>
+        </div>
+
+        <!-- Input Textarea -->
+        <div class="relative flex-1">
+          <textarea id="main-input" class="nice-scrollbar w-full h-full min-h-[16rem] sm:min-h-[20rem] md:min-h-[30rem] lg:min-h-[40rem] resize-y rounded-2xl border border-white/15 bg-black/20 p-3 sm:p-4 leading-relaxed outline-none focus:ring-2 focus:ring-primary-400/40" placeholder="例えば：
+今日はいい天気ですね。
+吾輩は猫である。名前はまだ無い。
+
+Paste or type Japanese here…"></textarea>
+        </div>
+        
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl p-3 sm:p-4 md:p-5 shadow-glow flex flex-col">
+        <!-- Output Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="h-2 w-2 rounded-full bg-primary-400 animate-pulse"></div>
+            <h4 class="font-semibold">Romaji Result</h4>
+            <span id="statusBadge" class="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs">Initializing...</span>
+          </div>
+          <!-- State Badges -->
+          <div class="flex items-center gap-2 text-xs flex-wrap">
+            <span class="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 sm:px-2.5 sm:py-1">
+              Annotate <span id="annoState" class="text-white/70">OFF</span>
+            </span>
+            <!-- DELETED: Pitch Accent State Badge -->
+            <span class="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 sm:px-2.5 sm:py-1">
+              Segment <span id="segState" class="text-white/70">OFF</span>
+            </span>
+          </div>
+        </div>
+        
+        <!-- Output Control Bar -->
+        <div class="mb-3 pb-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <!-- Style Group -->
+          <div class="flex flex-wrap items-center gap-2" id="style-options">
+            <span class="text-sm font-medium">Style:</span>
+            <label class="group cursor-pointer">
+              <input type="radio" name="romaji-style" value="hepburn" class="peer sr-only" checked>
+              <div class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs peer-checked:bg-primary-500/20 peer-checked:border-primary-300/30 transition">
+                Hepburn (kyō)
+              </div>
+            </label>
+            <label class="group cursor-pointer">
+              <input type="radio" name="romaji-style" value="passport" class="peer sr-only">
+              <div class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs peer-checked:bg-primary-500/20 peer-checked:border-primary-300/30 transition">
+                Passport (kyô)
+              </div>
+            </label>
+            <label class="group cursor-pointer">
+              <input type="radio" name="romaji-style" value="nippon" class="peer sr-only">
+              <div class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs peer-checked:bg-primary-500/20 peer-checked:border-primary-300/30 transition">
+                Nippon (kyoo)
+              </div>
+            </label>
+          </div>
+
+          <!-- Right side: Icon Utilities -->
+          <div class="flex items-center gap-1">
+            <button id="copyBtn" class="tooltip grid place-items-center h-8 w-8 rounded-xl border border-white/15 bg-white/10 text-white/70 hover:bg-white/15 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+              <span class="tooltip-panel">Copy</span>
+            </button>
+            <button id="exportBtn" class="tooltip grid place-items-center h-8 w-8 rounded-xl border border-white/15 bg-white/10 text-white/70 hover:bg-white/15 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" x2="12" y1="15" y2="3"></line>
+              </svg>
+              <span class="tooltip-panel">Export .txt</span>
+            </button>
+            <button id="wrapBtn" class="tooltip grid place-items-center h-8 w-8 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 transition" data-wrap="off">
+              <!-- Wrap Icon -->
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"></path><path d="M3 12h18"></path><path d="M3 18h18"></path>
+              </svg>
+              <span class="tooltip-panel">Wrap: Off</span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Output Result Area -->
+        <div id="main-output" class="nice-scrollbar flex-1 min-h-[16rem] sm:min-h-[20rem] md:min-h-[30rem] lg:min-h-[40rem] max-h-[60vh] lg:max-h-none overflow-auto rounded-2xl border border-white/15 bg-black/20 p-3 sm:p-4 text-base sm:text-[18px] leading-relaxed"></div>
+
+      </div>
+    </section>
+
+    <!-- Updated Footer -->
+    <footer class="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/50">
+      <!-- Left: Creator Credit -->
+      <p>
+        Made by 
+        <a href="https.ardhan.my.id" target="_blank" rel="noopener noreferrer" class="text-primary-300 hover:text-primary-200 transition">
+          Ardan Ridho
+        </a>
+      </p>
+      
+      <!-- Center: Legal Links -->
+      <div class="flex items-center gap-4">
+        <a href="#" class="hover:text-white transition">Privacy Policy</a>
+        <a href="#" class="hover:text-white transition">Terms & Conditions</a>
+      </div>
+      
+      <!-- Right: Shortcut Hint -->
+      <p>
+        Press <kbd class="rounded bg-white/10 px-1">?</kbd> for shortcuts
+      </p>
+    </footer>
+  </main>
+
+  <!-- Shortcut Modal -->
+  <div id="shortcutModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+    <div id="modalPanel" class="relative w-full max-w-md rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl p-4 sm:p-6 shadow-glow transform scale-95 transition-all duration-300">
+      <button id="closeModalBtn" class="absolute -top-2 -right-2 grid place-items-center h-8 w-8 rounded-full border border-white/15 bg-white/10 text-white/70 hover:bg-white/20 transition-all">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <h3 class="text-lg font-semibold mb-4">Keyboard Shortcuts</h3>
+      <ul class="space-y-3 text-white/80">
+        <li class="flex items-center justify-between gap-4">
+          <span>Auto-converts on type</span>
+          <span class="text-sm text-white/50 whitespace-nowrap">No shortcut</span>
+        </li>
+        <li class="flex items-center justify-between gap-4">
+          <span>Copy Output</span>
+          <kbd class="rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-sm font-medium">⌘ / Ctrl + C</kbd>
+        </li>
+        <li class="flex items-center justify-between gap-4">
+          <span>Clear All</span>
+          <kbd class="rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-sm font-medium">⌘ / Ctrl + K</kbd>
+        </li>
+        <li class="flex items-center justify-between gap-4">
+          <span>Show this help</span>
+          <kbd class="rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-sm font-medium">?</kbd>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 
+    Libraries
+    'defer' ensures they download and then execute *in order*
+    before the DOMContentLoaded event.
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/kuroshiro@1.2.0/dist/kuroshiro.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/kuroshiro-analyzer-kuromoji@1.1.0/dist/kuroshiro-analyzer-kuromoji.min.js" defer></script>
+
+
+  <!-- 
+    App Logic
+    This inline script is wrapped in 'DOMContentLoaded' to ensure
+    it only runs *after* the 'defer'ed scripts above have
+    loaded and executed.
+  -->
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+    
+      // --- START: KUROSHIRO/ROMADHAN LOGIC ---
+      const $ = (sel, el = document) => el.querySelector(sel);
+      // Added '$$' helper for querySelectorAll
+      const $$ = (sel, el = document) => el.querySelectorAll(sel);
+      
+      const inputEl = $('#main-input');
+      const outputEl = $('#main-output');
+      const copyBtn = $('#copyBtn');
+      const clearBtn = $('#clearBtn');
+      const exportBtn = $('#exportBtn');
+      const sampleBtn = $('#sampleBtn');
+      const wrapBtn = $('#wrapBtn');
+      const charCount = $('#charCount');
+      const statusBadge = $('#statusBadge');
+      // DELETED: hetState
+      const segState = $('#segState');
+      const shortcutModal = $('#shortcutModal');
+      const modalPanel = $('#modalPanel');
+      const closeModalBtn = $('#closeModalBtn');
+      const mobileMenuBtn = $('#mobileMenuBtn');
+      const navMenu = $('#navMenu');
+      const pasteBtn = $('#pasteBtn');
+      const wrapTooltip = $('.tooltip-panel', wrapBtn);
+      const styleRadios = $$('input[name="romaji-style"]');
+      const segmentCheckbox = $('#segment-checkbox');
+      const annotationCheckbox = $('#annotation-checkbox');
+      // DELETED: pitchCheckbox
+      const annoState = $('#annoState');
+      // DELETED: pitchState
+
+      // --- State ---
+      let wrap = false; // Default state: wrapping is OFF
+      let kuroshiroInstance;
+      let kuromojiAnalyzer; // <-- ADDED: To store the analyzer instance
+      let isKuroshiroReady = false;
+      let convertTimeout;
+
+      // --- Mobile Menu Logic ---
+      mobileMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!navMenu.classList.contains('hidden') && !navMenu.contains(e.target) && e.target !== mobileMenuBtn) {
+          navMenu.classList.add('hidden');
+        }
+      });
+
+      // --- Modal logic ---
+      function openModal() {
+        shortcutModal.classList.remove('opacity-0', 'pointer-events-none');
+        modalPanel.classList.remove('scale-95');
+      }
+      function closeModal() {
+        modalPanel.classList.add('scale-95');
+        shortcutModal.classList.add('opacity-0');
+        setTimeout(() => {
+          shortcutModal.classList.add('pointer-events-none');
+        }, 300);
+      }
+
+      // --- Helpers ---
+      function setStatus(txt, ok = true) {
+        statusBadge.textContent = txt;
+        statusBadge.classList.remove('bg-red-500/20','border-red-400/30', 'bg-white/10', 'border-white/15');
+        statusBadge.classList.remove('bg-emerald-500/20','border-emerald-400/30');
+        
+        if (txt === 'Ready' || txt === 'Cleared' || txt === 'Initializing...') {
+          statusBadge.classList.add('bg-white/10', 'border-white/15');
+        } else {
+          statusBadge.classList.add(ok ? 'bg-emerald-500/20' : 'bg-red-500/20');
+          statusBadge.classList.add(ok ? 'border-emerald-400/30' : 'border-red-400/30');
+        }
+      }
+
+      function updateBadges() {
+        segState.textContent = segmentCheckbox.checked ? 'ON' : 'OFF';
+        annoState.textContent = annotationCheckbox.checked ? 'ON' : 'OFF';
+        // DELETED: pitchState
+
+        // --- MODIFIED LOGIC: Handle Toggle Dependencies ---
+        const segmentLabel = segmentCheckbox.parentElement;
+        // DELETED: pitchLabel
+
+        if (annotationCheckbox.checked) {
+          // IF ANNOTATE is ON:
+          // 1. Disable "Group (Space)"
+          segmentCheckbox.disabled = true;
+          segmentCheckbox.checked = false; // Uncheck it
+          segState.textContent = 'OFF';
+          segmentLabel.classList.add('opacity-50', 'cursor-not-allowed');
+          
+          // DELETED: Pitch Accent enable logic
+
+        } else {
+          // IF ANNOTATE is OFF:
+          // 1. Enable "Group (Space)"
+          segmentCheckbox.disabled = false;
+          segmentLabel.classList.remove('opacity-50', 'cursor-not-allowed');
+
+          // DELETED: Pitch Accent disable logic
+        }
+      }
+
+      function showPlaceholder() {
+        outputEl.innerHTML = '<span class="text-white/50">Romaji appears here…</span>';
+      }
+
+      function getSelectedStyle() {
+        // Use Array.from because $$ returns a NodeList
+        return Array.from(styleRadios).find(r => r.checked)?.value || 'hepburn';
+      }
+
+      // --- Kuroshiro Initialization ---
+      async function initKuroshiro() {
+        setStatus('Initializing...');
+        try {
+          // Correctly init Kuroshiro (it's an ES Module default export)
+          kuroshiroInstance = new window.Kuroshiro.default(); 
+          
+          // Correctly init the analyzer (it's attached to window.KuromojiAnalyzer)
+          // AND store it for later use
+          kuromojiAnalyzer = new window.KuromojiAnalyzer({
+            dictPath: 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/',
+          });
+          await kuroshiroInstance.init(kuromojiAnalyzer);
+          isKuroshiroReady = true;
+          setStatus('Ready');
+          
+          // Enable inputs once ready
+          $$('.toggle-checkbox').forEach(c => c.disabled = false);
+          styleRadios.forEach(r => r.disabled = false);
+          inputEl.disabled = false;
+          // Re-run updateBadges to fix disabled state on segment checkbox
+          updateBadges(); 
+
+          // Convert any text that was in the input on load
+          if (inputEl.value) {
+            convert();
+          }
+        } catch (e) {
+          console.error('Kuroshiro init failed:', e);
+          setStatus('Init Failed!', false);
+          outputEl.innerHTML = `<span class="text-red-300">Error: Could not load dictionary. Please refresh the page.</span>`;
+        }
+      }
+
+      // --- Convert Function ---
+      async function convert() {
+        if (!isKuroshiroReady) {
+          setStatus('Initializing...');
+          return; // Don't run if dictionary isn't loaded
+        }
+
+        try {
+          const text = inputEl.value;
+          if (!text.trim()) {
+            showPlaceholder();
+            setStatus('Ready');
+            return;
+          }
+
+          setStatus('Converting...');
+          const annotationMode = annotationCheckbox.checked;
+          const style = getSelectedStyle();
+          // DELETED: pitchAccentMode
+
+          let html = '';
+          const lines = text.split('\n');
+          
+          const linePromises = lines.map(async (line) => {
+            if (!line.trim()) return '<div>&nbsp;</div>'; // Preserve empty lines
+
+            if (annotationMode) {
+              // --- NEW ANNOTATION (FURIGANA) LOGIC ---
+              // This new logic tokenizes the text and builds ruby tags
+              // for *all* tokens (Kanji, Hiragana, Katakana), solving
+              // the issue of missing annotations on non-Kanji text.
+
+              // Use the globally stored analyzer to parse the line into tokens
+              // FIX: The .parse() method is asynchronous, so we must await it.
+              const tokens = await kuromojiAnalyzer.parse(line);
+              if (!tokens) return '<div>&nbsp;</div>'; // Handle empty parse
+
+              const tokenPromises = tokens.map(async (token) => {
+                const base = token.surface_form;
+                const reading = token.reading; // This is in Katakana
+                // DELETED: pitch, moraArray
+
+                // If no reading (e.g., punctuation, symbols, 'unknown' marker), 
+                // just return the base surface text.
+                if (!reading || reading === '*') {
+                  // Handle non-Japanese text (like 'and' in the sample)
+                  if (token.word_type === 'UNKNOWN') {
+                    return `<span>${base}</span>`;
+                  }
+                  return base;
+                }
+
+                // --- MODIFIED: Pitch Accent Logic REMOVED ---
+                
+                // Convert the FULL reading to Romaji first (for the <rt> tag)
+                const fullRomaji = await kuroshiroInstance.convert(reading, {
+                  to: 'romaji',
+                  romajiSystem: style,
+                });
+
+                // Simplified: just return the ruby tag
+                return `<ruby><rb>${base}</rb><rt>${fullRomaji}</rt></ruby>`;
+                // --- End Pitch Accent Logic ---
+
+              });
+              
+              // Wait for all tokens to be processed and join them.
+              const htmlLine = (await Promise.all(tokenPromises)).join('');
+              return `<div>${htmlLine}</div>`;
+
+            } else {
+              // --- STANDARD LOGIC ---
+              const options = {
+                to: 'romaji',
+                romajiSystem: style,
+                mode: segmentCheckbox.checked ? 'spaced' : 'normal',
+                use_g_in_nga: style === 'hepburn', // Hepburn-specific tweak
+              };
+              // DELETED: Heteronym option logic
+              
+              let romajiLine = await kuroshiroInstance.convert(line, options);
+
+              // DELETED: Heteronym post-processing logic
+              
+              return `<div><span>${romajiLine}</span></div>`;
+            }
+          });
+
+          const lineHtmls = await Promise.all(linePromises);
+          html = lineHtmls.join('');
+          
+          outputEl.style.whiteSpace = wrap ? 'pre-wrap' : 'pre';
+          outputEl.innerHTML = html;
+          setStatus('Converted');
+        } catch (e) {
+          console.error(e);
+          outputEl.innerHTML = `<span class="text-red-300">Error: ${e.message}</span>`;
+          setStatus('Error', false);
+        }
+      }
+      
+      // Debounced convert
+      function triggerConvert() {
+          if (!isKuroshiroReady) return; // Don't bother if not ready
+          setStatus('Typing...');
+          clearTimeout(convertTimeout);
+          convertTimeout = setTimeout(convert, 250); // 250ms delay
+      }
+
+      // --- Copy Function ---
+      async function copyOutput() {
+        const textToCopy = outputEl.innerText.trim();
+        if (!textToCopy || outputEl.getElementsByClassName('text-white/50').length > 0) {
+          setStatus('Empty', false);
+          return;
+        }
+        
+        let plainText = '';
+        const annotationMode = annotationCheckbox.checked;
+
+        if (annotationMode) {
+          // --- ANNOTATION COPY LOGIC ---
+          // Format as: Kanji (Romaji)
+          const lines = Array.from(outputEl.querySelectorAll('div'));
+          const textBlocks = lines.map(line => {
+            if (!line.innerHTML.trim() || line.innerHTML === '&nbsp;') return '';
+            let combinedLine = '';
+            line.childNodes.forEach(node => {
+              if (node.nodeName === 'RUBY') {
+                const rb = node.querySelector('rb')?.textContent || '';
+                const rt = node.querySelector('rt')?.textContent || '';
+                combinedLine += `${rb}(${rt})`;
+              } else if (node.nodeType === Node.TEXT_NODE) {
+                combinedLine += node.textContent || '';
+              } else if (node.nodeName === 'SPAN') { // Handle nodes that aren't ruby
+                combinedLine += node.textContent || '';
+              }
+            });
+            return combinedLine;
+          });
+          plainText = textBlocks.join('\n');
+        } else {
+          // --- ORIGINAL COPY LOGIC ---
+          plainText = outputEl.innerText;
+        }
+        
+        try {
+          await navigator.clipboard.writeText(plainText);
+          setStatus('Copied');
+          setTimeout(() => setStatus('Ready'), 1200);
+        } catch (err) {
+          // Fallback
+          const textArea = document.createElement("textarea");
+          textArea.value = plainText;
+          textArea.style.position = "fixed";
+          textArea.style.top = "0";
+          textArea.style.left = "0";
+          textArea.style.opacity = "0";
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          try {
+            document.execCommand('copy');
+            setStatus('Copied');
+            setTimeout(() => setStatus('Ready'), 1200);
+          } catch (execErr) {
+            setStatus('Copy Failed', false);
+          }
+          document.body.removeChild(textArea);
+        }
+      }
+
+      function clearAll() {
+        inputEl.value = '';
+        charCount.textContent = '0 chars';
+        showPlaceholder();
+        setStatus('Cleared');
+      }
+
+      // Export function remains largely the same, just uses the new copy logic
+      async function exportTxt() {
+        const textToCopy = outputEl.innerText.trim();
+        if (!textToCopy || outputEl.getElementsByClassName('text-white/50').length > 0) {
+          setStatus('Empty', false);
+          return;
+        }
+
+        let plainText = '';
+        const annotationMode = annotationCheckbox.checked;
+
+        if (annotationMode) {
+          const lines = Array.from(outputEl.querySelectorAll('div'));
+          const textBlocks = lines.map(line => {
+            if (!line.innerHTML.trim() || line.innerHTML === '&nbsp;') return '';
+            let combinedLine = '';
+            line.childNodes.forEach(node => {
+              if (node.nodeName === 'RUBY') {
+                const rb = node.querySelector('rb')?.textContent || '';
+                const rt = node.querySelector('rt')?.textContent || '';
+                combinedLine += `${rb}(${rt})`;
+              } else if (node.nodeType === Node.TEXT_NODE) {
+                combinedLine += node.textContent || '';
+              } else if (node.nodeName === 'SPAN') {
+                combinedLine += node.textContent || '';
+              }
+            });
+            return combinedLine;
+          });
+          plainText = textBlocks.join('\n');
+        } else {
+          plainText = outputEl.innerText;
+        }
+
+        const blob = new Blob([plainText || ''], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'romaji_export.txt'; a.click();
+        URL.revokeObjectURL(url);
+        setStatus('Exported');
+      }
+
+      // --- Event wiring ---
+      inputEl.addEventListener('input', () => {
+        charCount.textContent = `${inputEl.value.length} chars`;
+        triggerConvert(); // Use debounced converter
+      });
+      copyBtn.addEventListener('click', copyOutput);
+      clearBtn.addEventListener('click', clearAll);
+      exportBtn.addEventListener('click', exportTxt);
+      
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          inputEl.value = text;
+          charCount.textContent = `${inputEl.value.length} chars`;
+          convert(); // Convert immediately on paste
+          setStatus('Pasted');
+        } catch (err) {
+          console.error('Failed to read clipboard contents: ', err);
+          setStatus('Paste Failed', false);
+        }
+      });
+      
+      sampleBtn.addEventListener('click', () => {
+        inputEl.value = '今日はいい天気ですね。\n吾輩は猫である。名前はまだ無い。\n\n「私は、その人を常に先生と呼んでいた。」';
+        charCount.textContent = `${inputEl.value.length} chars`;
+        convert(); // Convert immediately
+      });
+
+      styleRadios.forEach(r => r.addEventListener('change', convert));
+      segmentCheckbox.addEventListener('change', (e) => { updateBadges(); convert(); });
+      annotationCheckbox.addEventListener('change', (e) => { updateBadges(); convert(); });
+      // DELETED: pitchCheckbox listener
+
+      wrapBtn.addEventListener('click', () => {
+        wrap = !wrap;
+        wrapBtn.dataset.wrap = wrap ? 'on' : 'off';
+        if (wrap) {
+          wrapTooltip.textContent = 'Wrap: On';
+          wrapBtn.classList.add('bg-primary-500/20', 'border-primary/30');
+          wrapBtn.classList.remove('bg-white/10', 'border-white/15');
+        } else {
+          wrapTooltip.textContent = 'Wrap: Off';
+          wrapBtn.classList.add('bg-white/10', 'border-white/15');
+          wrapBtn.classList.remove('bg-primary-500/20', 'border-primary/30');
+        }
+        // Re-run convert to apply the new wrap style
+        // We do this inside a try-catch in case output is empty
+        try {
+          outputEl.style.whiteSpace = wrap ? 'pre-wrap' : 'pre';
+        } catch (e) {
+          // ignore if outputEl is not ready
+        }
+      });
+
+      // Modal event listeners
+      closeModalBtn.addEventListener('click', closeModal);
+      shortcutModal.addEventListener('click', (e) => {
+        if (e.target === shortcutModal) {
+          closeModal();
+        }
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        const modalIsOpen = !shortcutModal.classList.contains('pointer-events-none');
+        
+        if (e.key === 'Escape' && modalIsOpen) {
+          closeModal();
+          return; 
+        }
+        
+        if (e.key === '?' && !modalIsOpen) {
+          const activeEl = document.activeElement;
+          if (activeEl.tagName !== 'TEXTAREA' && activeEl.tagName !== 'INPUT') {
+              e.preventDefault();
+              openModal();
+          }
+        }
+
+        const mod = e.metaKey || e.ctrlKey;
+        if (mod && e.key.toLowerCase() === 'c') {
+          if (document.activeElement !== inputEl) {
+            e.preventDefault(); 
+            copyOutput();
+          }
+        }
+        if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); clearAll(); }
+      });
+      
+      // --- Init ---
+      showPlaceholder();
+      updateBadges();
+      outputEl.style.whiteSpace = 'pre';
+      wrapTooltip.textContent = 'Wrap: Off';
+      
+      // Disable inputs until dictionary is loaded
+      $$('.toggle-checkbox').forEach(c => c.disabled = true);
+      styleRadios.forEach(r => r.disabled = true);
+      inputEl.disabled = true;
+
+      // Start the initialization directly.
+      // This only runs after the DOM is ready and defer scripts
+      // have executed.
+      initKuroshiro();
+      
+    }); // <-- End 'DOMContentLoaded' listener
+  </script>
+</body>
+</html>

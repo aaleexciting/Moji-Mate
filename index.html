@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MojiMate — Learn, Convert, and Play with East Asian Scripts</title>
+  <meta name="description" content="MojiMate is a modern tool suite for Pinyin, Romaji, and Romaja. Try the immersive demo and discover frictionless language utilities with delightful UI." />
+  <meta property="og:title" content="MojiMate — Language Suite" />
+  <meta property="og:description" content="Immersive, minimalist, and delightful. Convert Hanzi, Kana, and Hangeul with ease." />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter','ui-sans-serif','system-ui','sans-serif'] },
+          colors: {
+            primary: {
+              50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81'
+            },
+            ink: '#0f172a',
+          },
+          boxShadow: {
+            glow: '0 0 0 1px rgba(255,255,255,0.08) inset, 0 10px 30px rgba(2,6,23,0.35)',
+            card: '0 8px 30px rgba(2,6,23,0.35)'
+          },
+          backdropBlur: {
+            20: '20px'
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root{color-scheme:dark}
+    html,body{height:100%}
+    /* Soft noise */
+    .noise{position:absolute;inset:0;pointer-events:none;opacity:.04;mix-blend-mode:overlay;background-image:url('data:image/svg+xml;utf8,\
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">\
+        <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="2" stitchTiles="stitch"/></filter>\
+        <rect width="100%" height="100%" filter="url(%23n)" opacity="0.35"/>\
+      </svg>');}
+    /* Scrollbar */
+    .nice-scrollbar::-webkit-scrollbar{width:10px;height:10px}
+    .nice-scrollbar::-webkit-scrollbar-track{background:transparent}
+    .nice-scrollbar::-webkit-scrollbar-thumb{background:rgba(148,163,184,.35);border-radius:999px}
+    .nice-scrollbar::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.55)}
+    /* Pinning utility for scrollytelling */
+    .sticky-stage{position:sticky;top:0;height:100vh;}
+    /* Simple parallax */
+    .parallax{transform:translateZ(0)}
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 font-inter antialiased nice-scrollbar">
+  <!-- Backdrop visuals -->
+  <div class="fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -top-40 -left-40 h-[40rem] w-[40rem] rounded-full bg-primary-600/30 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-56 h-[36rem] w-[36rem] rounded-full bg-fuchsia-500/25 blur-3xl"></div>
+    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 h-64 w-[48rem] rounded-full bg-cyan-500/30 blur-3xl"></div>
+    <svg class="absolute inset-0 w-full h-full opacity-[0.06]" viewBox="0 0 400 400"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="white" stroke-width="0.5"/></pattern></defs><rect width="100%" height="100%" fill="url(#grid)"/></svg>
+    <div class="noise"></div>
+  </div>
+
+  <!-- NAV -->
+  <header class="sticky top-0 z-30 bg-black/20 backdrop-blur-20 border-b border-white/10">
+    <div class="mx-auto max-w-screen-2xl px-4 lg:px-8">
+      <div class="h-16 flex items-center justify-between">
+        <a href="#" class="flex items-center gap-3">
+          <div class="grid place-items-center h-9 w-9 rounded-xl bg-white/10 border border-white/15 shadow-glow">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="h-5 w-5 text-white/90" viewBox="0 0 16 16">
+              <path d="M4.545 6.714 4.11 8H3l1.862-5h1.284L8 8H6.833l-.435-1.286zm1.634-.736L5.5 3.956h-.049l-.679 2.022z"/>
+              <path d="M0 2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3H2a2 2 0 0 1-2-2z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-[10px] uppercase tracking-widest text-white/60">MojiMate</p>
+            <h1 class="text-base font-semibold">Language Suite</h1>
+          </div>
+        </a>
+        <nav class="hidden md:flex items-center gap-1">
+          <a href="#demo" class="rounded-lg px-3 py-2 text-sm hover:bg-white/5 border border-transparent hover:border-white/10">Live Demo</a>
+          <a href="#features" class="rounded-lg px-3 py-2 text-sm hover:bg-white/5 border border-transparent hover:border-white/10">Features</a>
+          <a href="#pricing" class="rounded-lg px-3 py-2 text-sm hover:bg-white/5 border border-transparent hover:border-white/10">Pricing</a>
+          <a href="#faq" class="rounded-lg px-3 py-2 text-sm hover:bg-white/5 border border-transparent hover:border-white/10">FAQ</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <a href="#get" class="hidden sm:inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm hover:bg-white/15 transition">Get MojiMate</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="relative overflow-hidden">
+    <div class="mx-auto max-w-screen-2xl px-4 lg:px-8 py-20 md:py-28">
+      <div class="grid md:grid-cols-2 gap-10 items-center">
+        <div>
+          <h2 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">Learn & convert scripts <span class="text-primary-300">without friction.</span></h2>
+          <p class="mt-4 text-white/70 max-w-xl">MojiMate brings beautiful, fast tools for <span class="font-semibold text-white">Pinyin</span>, <span class="font-semibold text-white">Romaji</span>, and <span class="font-semibold text-white">Romaja</span> in one minimalist suite. Type, paste, and get precise readings — instantly.</p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="#demo" class="rounded-xl border border-primary/30 bg-primary-500/20 px-4 py-2.5 text-sm font-medium hover:bg-primary-500/30 transition">Try Live Demo</a>
+            <a href="#features" class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm hover:bg-white/15 transition">Explore Features</a>
+          </div>
+          <div class="mt-6 text-xs text-white/60">Designed with the same glassy minimal aesthetic used across the suite.</div>
+        </div>
+        <!-- Phone mock stack -->
+        <div class="relative">
+          <div class="absolute -inset-10 -z-10 rounded-[2rem] bg-gradient-to-tr from-primary-600/30 via-fuchsia-500/25 to-cyan-500/30 blur-3xl"></div>
+          <div class="grid gap-4">
+            <div class="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl shadow-card p-5">
+              <div class="text-xs text-white/60 mb-2">Pinyin</div>
+              <div class="rounded-2xl border border-white/10 bg-black/20 h-40 grid place-items-center">Hanzi → Pinyin</div>
+            </div>
+            <div class="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl shadow-card p-5">
+              <div class="text-xs text-white/60 mb-2">Romaji</div>
+              <div class="rounded-2xl border border-white/10 bg-black/20 h-40 grid place-items-center">Kanji/Kana → Romaji</div>
+            </div>
+            <div class="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl shadow-card p-5">
+              <div class="text-xs text-white/60 mb-2">Romaja</div>
+              <div class="rounded-2xl border border-white/10 bg-black/20 h-40 grid place-items-center">Hangeul → Romaja</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCROLLYTELLLING: Sticky narrative -->
+  <section id="demo" class="relative">
+    <div class="sticky-stage">
+      <div class="absolute inset-0 -z-10 opacity-40 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.25),transparent_60%),radial-gradient(ellipse_at_bottom,rgba(34,197,94,0.2),transparent_60%)]"></div>
+      <div class="h-full grid place-items-center">
+        <div class="max-w-5xl w-full px-4 lg:px-8">
+          <div class="rounded-[2rem] border border-white/15 bg-white/5 backdrop-blur-xl p-6 md:p-10 shadow-card">
+            <div class="grid lg:grid-cols-2 gap-8 items-center">
+              <div>
+                <p class="text-xs uppercase tracking-widest text-white/60">Immersive Demo</p>
+                <h3 class="text-2xl md:text-3xl font-bold mt-2">Scroll to see MojiMate think.</h3>
+                <p class="mt-3 text-white/70">Each step reveals how MojiMate cleans, segments, and annotates text. The visuals on the right react to your scroll.</p>
+                <ol class="mt-6 space-y-3 text-sm">
+                  <li class="step-item flex items-start gap-3" data-step="1">
+                    <span class="mt-1 h-6 min-w-6 rounded-md border border-white/15 bg-white/10 grid place-items-center text-xs">1</span>
+                    <div>
+                      <div class="font-semibold">Paste or type your text</div>
+                      <div class="text-white/60">Drop in Hanzi, Kana, or Hangeul. No setup needed.</div>
+                    </div>
+                  </li>
+                  <li class="step-item flex items-start gap-3" data-step="2">
+                    <span class="mt-1 h-6 min-w-6 rounded-md border border-white/15 bg-white/10 grid place-items-center text-xs">2</span>
+                    <div>
+                      <div class="font-semibold">Segment & normalize</div>
+                      <div class="text-white/60">Smart grouping for readable, export‑ready output.</div>
+                    </div>
+                  </li>
+                  <li class="step-item flex items-start gap-3" data-step="3">
+                    <span class="mt-1 h-6 min-w-6 rounded-md border border-white/15 bg-white/10 grid place-items-center text-xs">3</span>
+                    <div>
+                      <div class="font-semibold">Annotate elegantly</div>
+                      <div class="text-white/60">Ruby/furigana style above characters — clean and compact.</div>
+                    </div>
+                  </li>
+                  <li class="step-item flex items-start gap-3" data-step="4">
+                    <span class="mt-1 h-6 min-w-6 rounded-md border border-white/15 bg-white/10 grid place-items-center text-xs">4</span>
+                    <div>
+                      <div class="font-semibold">Copy & export</div>
+                      <div class="text-white/60">One‑click copy or export to .txt for study notes.</div>
+                    </div>
+                  </li>
+                </ol>
+                <div class="mt-6 flex flex-wrap gap-2 text-xs text-white/70">
+                  <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1">Glassmorphism</span>
+                  <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1">Keyboard‑first</span>
+                  <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1">Lightweight</span>
+                </div>
+              </div>
+              <div>
+                <!-- Reactive card -->
+                <div class="aspect-[4/3] rounded-2xl border border-white/15 bg-black/30 overflow-hidden">
+                  <div class="h-full grid grid-rows-3">
+                    <div class="p-4 border-b border-white/10">
+                      <div class="text-xs text-white/60">Input</div>
+                      <div id="demo-input" class="mt-2 text-sm">你问我爱你有多深 · 오늘은 맑음이에요 · 今日はいい天気ですね。</div>
+                    </div>
+                    <div class="p-4 border-b border-white/10">
+                      <div class="text-xs text-white/60">Processing</div>
+                      <div id="demo-process" class="mt-2 text-sm opacity-50">—</div>
+                    </div>
+                    <div class="p-4">
+                      <div class="text-xs text-white/60">Output</div>
+                      <div id="demo-output" class="mt-2 text-sm">—</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-3 text-[11px] text-white/50">The UI matches the suite’s editors for visual continuity.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Waypoints driving the sticky scene -->
+    <div class="relative mx-auto max-w-screen-2xl px-4 lg:px-8">
+      <div class="space-y-[70vh] py-[20vh]">
+        <div class="sr-only">spacer</div>
+        <div class="waypoint" data-step="1"></div>
+        <div class="waypoint" data-step="2"></div>
+        <div class="waypoint" data-step="3"></div>
+        <div class="waypoint" data-step="4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES (cards) -->
+  <section id="features" class="relative py-20">
+    <div class="mx-auto max-w-screen-2xl px-4 lg:px-8">
+      <div class="max-w-2xl">
+        <h3 class="text-2xl md:text-3xl font-bold">Minimal UI. Maximal clarity.</h3>
+        <p class="mt-2 text-white/70">Built for focus and speed — on desktop and mobile.</p>
+      </div>
+      <div class="mt-10 grid md:grid-cols-3 gap-5">
+        <article class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="text-sm font-semibold">Pinyin (中文)</div>
+          <p class="mt-2 text-white/70">Hanzi to Pinyin with tone options, grouping, and ruby annotations.</p>
+        </article>
+        <article class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="text-sm font-semibold">Romaji (日本語)</div>
+          <p class="mt-2 text-white/70">Hepburn, Passport, or Nippon styles — choose your reading.</p>
+        </article>
+        <article class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="text-sm font-semibold">Romaja (한국어)</div>
+          <p class="mt-2 text-white/70">Revised & McCune‑Reischauer hints with clean hyphen segmentation.</p>
+        </article>
+      </div>
+      <div class="mt-8 text-xs text-white/50">Designed to align with the standalone editors so users feel at home across the suite.</div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" class="relative py-20">
+    <div class="mx-auto max-w-screen-2xl px-4 lg:px-8">
+      <div class="max-w-2xl">
+        <h3 class="text-2xl md:text-3xl font-bold">Fair pricing for learners & creators</h3>
+        <p class="mt-2 text-white/70">Start free. Upgrade when you need more control.</p>
+      </div>
+      <div class="mt-10 grid md:grid-cols-3 gap-5">
+        <div class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="text-sm font-semibold">Free</div>
+          <div class="mt-2 text-4xl font-extrabold">$0</div>
+          <ul class="mt-4 text-sm text-white/70 space-y-2">
+            <li>• Unlimited conversions</li>
+            <li>• Copy & export</li>
+            <li>• Basic segmentation</li>
+          </ul>
+          <a href="#get" class="mt-6 inline-flex rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm hover:bg-white/15 transition">Get started</a>
+        </div>
+        <div class="rounded-3xl border border-primary/30 bg-primary-500/10 p-6 backdrop-blur-xl shadow-card">
+          <div class="text-sm font-semibold">Pro</div>
+          <div class="mt-2 text-4xl font-extrabold">$5<span class="text-base font-semibold text-white/60">/mo</span></div>
+          <ul class="mt-4 text-sm text-white/70 space-y-2">
+            <li>• Advanced grouping</li>
+            <li>• Batch export</li>
+            <li>• Priority updates</li>
+          </ul>
+          <a href="#get" class="mt-6 inline-flex rounded-xl border border-primary/30 bg-primary-500/20 px-4 py-2.5 text-sm hover:bg-primary-500/30 transition">Upgrade</a>
+        </div>
+        <div class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="text-sm font-semibold">Team</div>
+          <div class="mt-2 text-4xl font-extrabold">$15<span class="text-base font-semibold text-white/60">/mo</span></div>
+          <ul class="mt-4 text-sm text-white/70 space-y-2">
+            <li>• Seats & roles</li>
+            <li>• Custom dictionaries</li>
+            <li>• Email support</li>
+          </ul>
+          <a href="#get" class="mt-6 inline-flex rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm hover:bg-white/15 transition">Contact sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="relative py-20">
+    <div class="mx-auto max-w-screen-2xl px-4 lg:px-8">
+      <div class="max-w-2xl">
+        <h3 class="text-2xl md:text-3xl font-bold">Questions</h3>
+        <p class="mt-2 text-white/70">Quick answers for a quick tool.</p>
+      </div>
+      <div class="mt-8 grid md:grid-cols-2 gap-6">
+        <div class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="font-semibold">Can I use MojiMate offline?</div>
+          <p class="mt-2 text-white/70 text-sm">The core UI works fully client‑side; some features require connectivity for updates.</p>
+        </div>
+        <div class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="font-semibold">Does it support ruby annotations?</div>
+          <p class="mt-2 text-white/70 text-sm">Yes — Pinyin & Romaji views can display ruby text above characters.</p>
+        </div>
+        <div class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="font-semibold">Is there an API?</div>
+          <p class="mt-2 text-white/70 text-sm">Planned. Join the waitlist to get early access.</p>
+        </div>
+        <div class="rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl shadow-card">
+          <div class="font-semibold">Can I export to .txt?</div>
+          <p class="mt-2 text-white/70 text-sm">Yes — copying and plain‑text export are available.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="get" class="relative py-20">
+    <div class="mx-auto max-w-screen-2xl px-4 lg:px-8">
+      <div class="rounded-[2rem] border border-white/15 bg-white/5 backdrop-blur-xl p-8 md:p-12 shadow-card text-center">
+        <h3 class="text-2xl md:text-3xl font-bold">Ready to make scripts simple?</h3>
+        <p class="mt-2 text-white/70">Launch the editors and feel the flow.</p>
+        <div class="mt-6 flex flex-wrap gap-3 justify-center">
+          <a href="pinyin.html" class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm hover:bg-white/15 transition">Open Pinyin Tool</a>
+          <a href="romaji.html" class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm hover:bg-white/15 transition">Open Romaji Tool</a>
+          <a href="romaja.html" class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm hover:bg-white/15 transition">Open Romaja Tool</a>
+        </div>
+      </div>
+      <p class="mt-6 text-center text-xs text-white/50">© <span id="year"></span> MojiMate. Crafted with ❤️ for learners.</p>
+    </div>
+  </section>
+
+  <script>
+    // Year
+    document.getElementById('year').textContent = new Date().getFullYear()
+
+    // Simple scrollytelling engine using IntersectionObserver
+    const steps = {
+      1: {
+        process: 'Detecting language & normalizing punctuation…',
+        output: 'ni wen wo ai ni you duo shen · oneul-eun malgeumieyo · kyou wa ii tenki desu ne.'
+      },
+      2: {
+        process: 'Grouping words & applying reading styles…',
+        output: 'nǐ wèn wǒ ài nǐ yǒu duō shēn · oneul-eun malgeum‑ieyo · kyō wa ii tenki desu ne.'
+      },
+      3: {
+        process: 'Annotating with ruby/furigana where available…',
+        output: 'Ruby annotations enabled (preview) — compact above characters.'
+      },
+      4: {
+        process: 'Ready. Copy or export in one click.',
+        output: 'Exported sample.txt — 3 lines, UTF‑8.'
+      }
+    }
+
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting){
+          const step = e.target.dataset.step
+          const data = steps[step]
+          if(data){
+            document.getElementById('demo-process').textContent = data.process
+            document.getElementById('demo-output').textContent = data.output
+            
+            document.querySelectorAll('.step-item').forEach(li=>{
+              li.classList.toggle('opacity-40', li.dataset.step !== step)
+            })
+          }
+        }
+      })
+    }, {rootMargin: '0px 0px -50% 0px', threshold: 0.1})
+
+    document.querySelectorAll('.waypoint').forEach(el=>io.observe(el))
+  </script>
+</body>
+</html>
